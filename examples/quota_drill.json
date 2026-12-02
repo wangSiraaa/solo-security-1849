@@ -1,0 +1,13 @@
+[
+  {"kind": "issue", "board_id": "A", "batch_no": "B1", "service_seq": 1, "shift": "S1"},
+  {"kind": "issue", "board_id": "A", "batch_no": "B1", "service_seq": 2, "shift": "S1"},
+  {"kind": "replay", "board_id": "A", "batch_no": "B1", "service_seq": 1,
+   "started": 1000, "entry_at": 900, "exit_at": 2000, "finished": 1910,
+   "deadline_tick": 5000},
+  {"kind": "replay", "board_id": "A", "batch_no": "B1", "service_seq": 1,
+   "started": 1000, "entry_at": 900, "exit_at": 2000, "finished": 1910,
+   "deadline_tick": 5000},
+  {"kind": "return", "board_id": "A", "batch_no": "B1", "service_seq": 2, "shift": "S1"},
+  {"kind": "issue", "board_id": "B", "batch_no": "B1", "service_seq": 1, "shift": "S1"},
+  {"kind": "issue", "board_id": "B", "batch_no": "B1", "service_seq": 2, "shift": "S1"}
+]

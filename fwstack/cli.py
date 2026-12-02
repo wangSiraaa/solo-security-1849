@@ -10,6 +10,7 @@ from .deliver import build_config, load_config, save_config, verify_fingerprints
 from .interpreter import ReplayError, replay
 from .model import ISOLATED, SHARED
 from .parser import parse_board_file, parse_program_file
+from .quota import recompute, run_scenario
 
 
 def _print_analysis(result) -> None:
@@ -144,6 +145,30 @@ def _cmd_check(args) -> int:
     return 0
 
 
+def _cmd_quota(args) -> int:
+    with open(args.events, "r", encoding="utf-8") as fh:
+        events = json.load(fh)
+    ledger, trace = run_scenario(events, args.total)
+    print(f"配料台中心账（本班总额 {args.total}）")
+    print("-" * 72)
+    for ev, d in trace:
+        key = ("" if not d.key else
+               f"{d.key[0]}/{d.key[1]}#{d.key[2]}")
+        mark = "✓" if d.accepted else "✗"
+        print(f"{mark} {ev.get('kind', '?'):10s} {key:14s} "
+              f"{d.code:18s} 占用={d.occupation} 可发={d.available}  {d.reason}")
+    print("-" * 72)
+    snap = ledger.snapshot()
+    print(f"最终占用 {snap['occupation']}/{snap['shift_total']}，可发 {snap['available']}，"
+          f"事务 {snap['txn_count']} 笔")
+    for k, state in snap["vouchers"].items():
+        print(f"  签条 {k}: {state}")
+    # 可复算核对
+    same = recompute(events, args.total).digest() == ledger.digest()
+    print(f"可复算核对: {'一致' if same else '不一致'}（摘要 {ledger.digest()}）")
+    return 0 if same else 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="fwstack",
@@ -176,6 +201,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("config")
     p.add_argument("--base-dir", default=".")
     p.set_defaults(func=_cmd_check)
+
+    p = sub.add_parser("quota", help="回放配料台中心账的配额事件流（签发/退券/回放）")
+    p.add_argument("events", help="事件流 JSON（list）")
+    p.add_argument("--total", type=int, required=True, help="本班可发总额")
+    p.set_defaults(func=_cmd_quota)
 
     args = parser.parse_args(argv)
     return args.func(args)
